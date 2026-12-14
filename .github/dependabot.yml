@@ -19,6 +19,8 @@ updates:
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
       - dependency-name: "react-native-*"
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      # Expo fija su versión exacta y hasta un parche rompe: el 13.16.2 deja sin tipos el WebView (#33).
+      - dependency-name: "react-native-webview"
       - dependency-name: "@react-native-async-storage/async-storage"
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
       - dependency-name: "@types/react"
