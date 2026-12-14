@@ -31,6 +31,13 @@ updates:
         update-types: ["version-update:semver-major"]
       - dependency-name: "eslint-config-expo"
         update-types: ["version-update:semver-major"]
+      # TS 7 y ESLint 10 aún rompen las herramientas: con tope hasta que las aguanten
+      - dependency-name: "typescript"
+        versions: [">=7"]
+      - dependency-name: "eslint"
+        versions: [">=10"]
+      - dependency-name: "@eslint/js"
+        versions: [">=10"]
     groups:
       menores:
         patterns: ["*"]
