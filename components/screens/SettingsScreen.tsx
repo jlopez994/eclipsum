@@ -219,9 +219,8 @@ export function SettingsScreen({
           <View style={s.card}>
             <View style={[s.rowItem, s.rowDivider]}>
               <Text style={s.rowTitle}>{t('settings.version')}</Text>
-              {/* La versión ES el build (b<versionCode>, ver release.sh) */}
               <Text style={s.aboutValue}>
-                Eclipsum {Constants.expoConfig?.version ?? `b${Constants.expoConfig?.android?.versionCode ?? '?'}`}
+                Eclipsum {Constants.expoConfig?.version ?? '?'}
               </Text>
             </View>
             {update ? (

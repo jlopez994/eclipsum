@@ -37,9 +37,9 @@ pipeline {
           }
           // Viene de internet: solo pasa lo que encaja con lo que publica release-apk.yml.
           def beta = env.CANAL == 'beta'
-          if (!(env.TAG ==~ /b[0-9]+/) || env.VERSION_CODE != env.TAG.substring(1)
-              || !(env.CANAL in ['latest', 'beta']) || !(env.SHA256 ==~ /[0-9a-f]{64}/)
-              || env.VERSION != env.TAG + (beta ? '-beta' : '')) {
+          if (!(env.VERSION ==~ (beta ? /[0-9]+\.[0-9]+\.[0-9]+-beta/ : /[0-9]+\.[0-9]+\.[0-9]+/))
+              || env.TAG != 'v' + env.VERSION || !(env.VERSION_CODE ==~ (beta ? /[1-9][0-9]*0/ : /[1-9][0-9]*1/))
+              || !(env.CANAL in ['latest', 'beta']) || !(env.SHA256 ==~ /[0-9a-f]{64}/)) {
             error "Webhook no válido: tag=${env.TAG} version=${env.VERSION} versionCode=${env.VERSION_CODE} canal=${env.CANAL}"
           }
           sh '''#!/bin/bash
