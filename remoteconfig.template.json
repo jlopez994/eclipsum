@@ -53,7 +53,7 @@
       "defaultValue": {
         "value": "https://github.com/jlopez994/eclipsum/releases/download/b61/eclipsum.apk"
       },
-      "description": "URL de la APK estable (asset de SU tag b<vc>, para que case con latest_apk_sha256). Lo escribe release-apk. Vacío = sin aviso aunque haya versionCode nuevo.",
+      "description": "URL de la APK estable (asset de SU tag v<versión>, para que case con latest_apk_sha256). Lo escribe release-apk. Vacío = sin aviso aunque haya versionCode nuevo.",
       "valueType": "STRING"
     },
     "latest_apk_sha256": {

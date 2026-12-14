@@ -30,6 +30,7 @@ import { cloudCoverAt } from '../lib/weather';
 import { apparentAngleDeg, horizonAngleDeg, profileAngles, SAMPLE_DISTANCES_KM, terrainVerdict } from '../lib/horizon';
 import { eclipsesFromSpot } from '../lib/spotEclipses';
 import { pickSpots, type City } from './genSpots';
+import { semver, versionCode } from './version';
 import { bearingLabel, findNearestTotality, haversineKm } from '../lib/totality';
 import { longestTotality, type Spot } from '../lib/spots';
 import {
@@ -848,6 +849,15 @@ async function main() {
   assert.deepEqual(pickUpdate([], [ghApk], 59), { url: ghApk.url, sha256: sha }, 'CDN caído: GitHub');
   assert.equal(pickUpdate([cdnApk], [{ ...ghApk, vc: 61 }], 59)?.url, ghApk.url, 'CDN atrasado: manda la más nueva');
   assert.equal(pickUpdate([cdnApk], [ghApk], 60), null, 'ya al día: sin aviso');
+
+  // Versión de las releases: semver desde los commits y la estable por encima de la beta del mismo commit
+  assert.equal(semver([]), '1.0.0');
+  assert.equal(semver(['fix: a', 'feat: b', 'chore: c']), '1.1.1');
+  assert.equal(semver(['feat: a', 'feat(x)!: b']), '2.0.0');
+  assert.equal(semver(['fix: a\n\nBREAKING CHANGE: b']), '2.0.0');
+  assert.equal(semver(['fix: habla de un breaking change']), '1.0.1');
+  assert.equal(semver(['feat: a', 'chore(rc): 1.1.0 [skip ci]']), '1.1.0', 'el commit del template no cuenta');
+  assert.ok(versionCode(290, 'estable') > versionCode(290, 'beta') && versionCode(291, 'beta') > versionCode(290, 'estable'));
   assert.equal(pickUpdate([cdnApk], [{ ...ghApk, sha256: 'b'.repeat(64) }], 59)?.fallbackUrl, undefined, 'otro sha256: sin respaldo');
 
   console.log('selfcheck OK — Zaragoza total', zgz.totalityDurationSec + 's, máximo', max.time.toISOString());

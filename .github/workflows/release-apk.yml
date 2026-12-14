@@ -1,15 +1,13 @@
-# Compila y publica la APK al llegar a main un versionCode nuevo.
-# Pushear código NO despliega: el guard salta si la release b<versionCode> ya existe,
-# así que desplegar = bumpear expo.android.versionCode en app.json (chore(release): build N).
+# Compila y publica la APK de main al lanzarlo a mano (npm run beta / npm run release): sin commit de versión.
+# La versión sale de los commits (scripts/version.ts): semver y versionCode = nº de commits ×10 (+1 la estable).
 #
-# Estable: release b<vc> con asset de nombre fijo eclipsum.apk (la URL
+# Estable: release v<versión> con asset de nombre fijo eclipsum.apk (la URL
 #   releases/latest/download/eclipsum.apk nunca cambia) + Remote Config
 #   latest_version_code / latest_apk_url / latest_apk_sha256: la app descarga
 #   esa APK, comprueba el sha256 y se instala ella misma.
 # Después Jenkins (Jenkinsfile.cdn) la copia a cdn.jlh.app/eclipsum/, que la app mira
 #   primero; lo de GitHub + RC queda de respaldo.
-# Beta/rc (versión contiene beta|rc): pre-release — no pisa releases/latest
-#   y escribe solo el trío latest_beta_*.
+# Beta (v<versión>-beta): pre-release — no pisa releases/latest y escribe solo el trío latest_beta_*.
 #
 # Secretos requeridos (Settings → Secrets → Actions):
 #   GOOGLE_SERVICES_JSON     — contenido de google-services.json (el del repo apunta al proyecto original; el secret permite usar otro)
@@ -18,9 +16,13 @@
 name: release-apk
 
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
+    inputs:
+      canal:
+        description: beta o estable
+        type: choice
+        options: [beta, estable]
+        default: beta
 
 concurrency:
   group: release-apk
@@ -31,33 +33,37 @@ permissions:
 
 jobs:
   release:
+    # Solo main: la versión cuenta sus commits, y la de otra rama chocaría con la de main.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # la versión sale del historial entero
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Dependencias
+        run: npm ci
 
       - name: Versión y guard
         id: v
         env:
           GH_TOKEN: ${{ github.token }}
+          CANAL: ${{ inputs.canal }}
         run: |
-          V="$(node -p "require('./app.json').expo.version")"
-          VC="$(node -p "require('./app.json').expo.android.versionCode")"
-          echo "version=$V" >> "$GITHUB_OUTPUT"
-          echo "vc=$VC" >> "$GITHUB_OUTPUT"
-          case "$V" in
-            *beta*|*rc*) echo "prerelease=true" >> "$GITHUB_OUTPUT" ;;
-          esac
-          if gh release view "b$VC" >/dev/null 2>&1; then
-            echo "b$VC ya publicada — nada que hacer"
+          OUT="$(npx tsx scripts/version.ts "$CANAL")"
+          echo "$OUT" >> "$GITHUB_OUTPUT"
+          V="$(echo "$OUT" | sed -n 's/^version=//p')"
+          [ "$CANAL" = beta ] && echo "prerelease=true" >> "$GITHUB_OUTPUT"
+          if gh release view "v$V" >/dev/null 2>&1; then
+            echo "v$V ya publicada — nada que hacer"
             echo "skip=true" >> "$GITHUB_OUTPUT"
           fi
-
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        if: steps.v.outputs.skip != 'true'
-        with:
-          node-version: 20
-          cache: npm
 
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         if: steps.v.outputs.skip != 'true'
@@ -69,10 +75,6 @@ jobs:
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
         if: steps.v.outputs.skip != 'true'
 
-      - name: Dependencias
-        if: steps.v.outputs.skip != 'true'
-        run: npm ci
-
       # Puerta de calidad: si el motor, el catálogo o los tipos se rompen, no sale APK
       - name: Selfcheck + typecheck
         if: steps.v.outputs.skip != 'true'
@@ -83,6 +85,21 @@ jobs:
         env:
           GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
         run: echo "$GOOGLE_SERVICES_JSON" > google-services.json
+
+      # app.json lleva la versión base; la de esta build solo existe aquí, no se commitea.
+      - name: Versión en app.json
+        if: steps.v.outputs.skip != 'true'
+        env:
+          V: ${{ steps.v.outputs.version }}
+          VC: ${{ steps.v.outputs.vc }}
+        run: |
+          node -e "
+            const fs = require('fs');
+            const a = JSON.parse(fs.readFileSync('app.json', 'utf8'));
+            a.expo.version = process.env.V;
+            a.expo.android.versionCode = Number(process.env.VC);
+            fs.writeFileSync('app.json', JSON.stringify(a, null, 2) + '\n');
+          "
 
       - name: Compilar APK release
         if: steps.v.outputs.skip != 'true'
@@ -102,7 +119,7 @@ jobs:
           cp "$APK" "eclipsum-$V.apk"
           FLAGS=""
           [ "${{ steps.v.outputs.prerelease }}" = "true" ] && FLAGS="--prerelease"
-          gh release create "b$VC" eclipsum.apk "eclipsum-$V.apk" $FLAGS \
+          gh release create "v$V" eclipsum.apk "eclipsum-$V.apk" $FLAGS --target "$GITHUB_SHA" \
             --title "Eclipsum $V" \
             --notes "APK $V · descarga estable: https://github.com/${GITHUB_REPOSITORY}/releases/latest/download/eclipsum.apk"
 
@@ -117,6 +134,7 @@ jobs:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           IS_BETA: ${{ steps.v.outputs.prerelease }}
           VC: ${{ steps.v.outputs.vc }}
+          V: ${{ steps.v.outputs.version }}
           REPO: ${{ github.repository }}
         run: |
           echo "$FIREBASE_SERVICE_ACCOUNT" > /tmp/sa.json
@@ -138,7 +156,7 @@ jobs:
               const live = prod[k] && prod[k].defaultValue && prod[k].defaultValue.value;
               if (live !== undefined) set(k, live);
             }
-            const url = 'https://github.com/' + process.env.REPO + '/releases/download/b' + process.env.VC + '/eclipsum.apk';
+            const url = 'https://github.com/' + process.env.REPO + '/releases/download/v' + process.env.V + '/eclipsum.apk';
             const p = beta ? 'latest_beta_' : 'latest_';
             set(p + 'version_code', process.env.VC);
             set(p + 'apk_url', url);
@@ -154,7 +172,7 @@ jobs:
           git config user.email 'github-actions[bot]@users.noreply.github.com'
           git add remoteconfig.template.json
           git diff --cached --quiet || {
-            git commit -m "chore(rc): build ${{ steps.v.outputs.vc }} [skip ci]"
+            git commit -m "chore(rc): ${{ steps.v.outputs.version }} [skip ci]"
             git pull --rebase
             git push
           }
@@ -171,7 +189,7 @@ jobs:
         run: |
           CANAL=latest
           [ "$IS_BETA" = "true" ] && CANAL=beta
-          jq -n --arg tag "b$VC" --arg version "$V" --argjson versionCode "$VC" --arg canal "$CANAL" \
+          jq -n --arg tag "v$V" --arg version "$V" --argjson versionCode "$VC" --arg canal "$CANAL" \
             --arg sha256 "$(sha256sum eclipsum.apk | cut -d' ' -f1)" \
             '{tag: $tag, version: $version, versionCode: $versionCode, canal: $canal, sha256: $sha256}' |
             curl -sSf --retry 3 -X POST -H "token: $JENKINS_CDN_TOKEN" -H 'Content-Type: application/json' \
