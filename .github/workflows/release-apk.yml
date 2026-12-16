@@ -173,7 +173,7 @@ jobs:
           git add remoteconfig.template.json
           git diff --cached --quiet || {
             git commit -m "chore(rc): ${{ steps.v.outputs.version }} [skip ci]"
-            git pull --rebase
+            git pull --rebase --autostash # la versión de app.json sigue sin commitear
             git push
           }
 
