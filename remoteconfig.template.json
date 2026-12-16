@@ -44,21 +44,21 @@
     },
     "latest_version_code": {
       "defaultValue": {
-        "value": "61"
+        "value": "2951"
       },
       "description": "android.versionCode de la última APK publicada (lo escribe el workflow release-apk). La app avisa si el suyo es menor. 0 = sin aviso.",
       "valueType": "STRING"
     },
     "latest_apk_url": {
       "defaultValue": {
-        "value": "https://github.com/jlopez994/eclipsum/releases/download/b61/eclipsum.apk"
+        "value": "https://github.com/jlopez994/eclipsum/releases/download/v1.0.6/eclipsum.apk"
       },
       "description": "URL de la APK estable (asset de SU tag v<versión>, para que case con latest_apk_sha256). Lo escribe release-apk. Vacío = sin aviso aunque haya versionCode nuevo.",
       "valueType": "STRING"
     },
     "latest_apk_sha256": {
       "defaultValue": {
-        "value": "8d2b436e48c450aab633714de5329a6f7e4b83a52e23c7eb67972aac903ad657"
+        "value": "8315884f7445c201b2bb585011145fc034764904c7f6f0e4966a1995ddd49a2f"
       },
       "description": "sha256 de la APK de latest_apk_url. Lo escribe release-apk. La app la descarga, comprueba este hash e instala ella misma; vacío = sin aviso.",
       "valueType": "STRING"
