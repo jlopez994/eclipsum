@@ -147,6 +147,15 @@ async function main() {
   assert.equal(currentPhase(zgz, new Date('2026-08-12T18:29:30Z'))?.safeToLook, true, 'Totalidad → seguro mirar');
   assert.equal(currentPhase(zgz, new Date('2026-08-12T21:00:00Z')), null, 'Tras C4 → null');
 
+  // Anular: en el anillo el sol sigue quemando. Sin C2/C3 no hay fase, aviso ni texto que invite a quitarse las gafas
+  const anular = computeLocalEclipse(-31.295, -48.465, 0, new Date('2027-01-20T00:00:00Z'));
+  assert.equal(anular.kind, 'annular', 'Punto en la banda del anular de 2027-02-06');
+  assert.deepEqual(anular.events.map((e) => e.key), ['C1', 'MAX', 'C4'], 'Anular: sin hitos de totalidad');
+  assert.equal(anular.totalityDurationSec, null, 'Anular: sin duración de totalidad');
+  assert.equal(currentPhase(anular, eventAt(anular, 'MAX')!.time)?.safeToLook, false, 'Anular en el máximo → gafas');
+  const anularTapado = sunCoverage(anular, eventAt(anular, 'MAX')!.time)!;
+  assert.ok(Math.abs(anularTapado - anular.obscuration) < 0.01, `Anular: nunca tapa el sol entero (${anularTapado})`);
+
   // cloudCoverAt (interpolación, sin red)
   const forecast = {
     hours: [
