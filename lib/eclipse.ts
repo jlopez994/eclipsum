@@ -60,13 +60,15 @@ function computeLocalEclipseUncached(
   };
 
   push('C1', 'Inicio parcial', ec.partial_begin);
-  push('C2', 'Inicio totalidad', ec.total_begin);
+  // El motor también rellena total_* en un anular, pero ahí el sol sigue quemando: C2/C3 solo en un total
+  const total = ec.kind === 'total';
+  push('C2', 'Inicio totalidad', total ? ec.total_begin : undefined);
   push('MAX', 'Máximo', ec.peak);
-  push('C3', 'Fin totalidad', ec.total_end);
+  push('C3', 'Fin totalidad', total ? ec.total_end : undefined);
   push('C4', 'Fin parcial', ec.partial_end);
 
   const totalityDurationSec =
-    ec.total_begin && ec.total_end
+    total && ec.total_begin && ec.total_end
       ? Math.round((ec.total_end.time.date.getTime() - ec.total_begin.time.date.getTime()) / 1000)
       : null;
 
@@ -131,7 +133,7 @@ export function eclipseDayOf(eclipse: LocalEclipse): string | null {
   return max ? max.time.toISOString().slice(0, 10) : null;
 }
 
-/** Contacto de la serie por su clave; undefined si este eclipse no lo tiene (parcial: sin C2/C3). */
+/** Contacto de la serie por su clave; undefined si este eclipse no lo tiene (parcial y anular: sin C2/C3). */
 export function eventAt(eclipse: LocalEclipse, key: EclipseEvent['key']): EclipseEvent | undefined {
   return eclipse.events.find((e) => e.key === key);
 }
