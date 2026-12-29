@@ -29,6 +29,7 @@ import { findVisiblePoint } from '../lib/visiblePoint';
 import { cloudCoverAt } from '../lib/weather';
 import { apparentAngleDeg, horizonAngleDeg, profileAngles, SAMPLE_DISTANCES_KM, terrainVerdict } from '../lib/horizon';
 import { eclipsesFromSpot } from '../lib/spotEclipses';
+import { needsBand } from './bandWalk';
 import { pickSpots, type City } from './genSpots';
 import { semver, versionCode } from './version';
 import { bearingLabel, findNearestTotality, haversineKm } from '../lib/totality';
@@ -318,6 +319,10 @@ async function main() {
   assert.equal(noBand.band, undefined, 'Banda malformada se descarta; la entrada sobrevive');
   assert.equal(bandOf(noBand), null, 'Sin banda RC ni empaquetada → null');
   assert.ok(bandOf(getEclipseById('2026-08-12-iberia')!), 'Entrada empaquetada cae a la banda de bandGeo');
+  // syncBands camina el path de lo que marque needsBand: un parcial no tiene y tiraba el workflow
+  assert.equal(needsBand(noBand), true, 'syncBands: central sin banda → se genera');
+  assert.equal(needsBand({ ...noBand, kind: 'partial' }), false, 'syncBands: parcial → se salta');
+  assert.equal(needsBand(getEclipseById('2026-08-12-iberia')!), false, 'syncBands: con banda → no se repite');
 
   // Dos entradas remotas del mismo día (copia-pega en RC): solo la primera entra
   setRemoteCatalog(JSON.stringify([rcEntry, { ...rcEntry, id: '2027-08-02-duplicado' }]));

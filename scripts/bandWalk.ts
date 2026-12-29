@@ -6,7 +6,7 @@
 import { SearchGlobalSolarEclipse } from 'astronomy-engine';
 import { computeLocalEclipse } from '../lib/eclipse';
 import type { BandSlice } from '../lib/bandGeo';
-import type { EclipseEntry } from '../lib/eclipseCatalog';
+import { bandOf, type EclipseEntry } from '../lib/eclipseCatalog';
 import { refineEdge as refine } from './bandEdge';
 
 const LON_STEP = 1; // 1° basta para el polígono global y deja la banda en ~2-3 KB
@@ -55,6 +55,11 @@ function sliceAt(
   const latN = refine(inBand, lon, n, n + step);
   const latS = refine(inBand, lon, s, s - step);
   return { lon, latS: +latS.toFixed(3), latN: +latN.toFixed(3) };
+}
+
+/** Le falta la banda y puede tenerla: un parcial no tiene path central que caminar. */
+export function needsBand(entry: EclipseEntry): boolean {
+  return entry.kind !== 'partial' && !bandOf(entry);
 }
 
 /** Camina el path desde el pico hacia ambos lados hasta que la banda se acaba. */
