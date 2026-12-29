@@ -4,7 +4,8 @@
 set -e
 export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
 export ANDROID_HOME="$HOME/Library/Android/sdk"
-AVD="${AVD:-Medium_Phone_API_36.1}"
+# El mismo AVD que las E2E de onda-android (Android 16 con Play Store).
+AVD="${AVD:-Onda_E2E}"
 PKG="com.jlopez.eclipsum"
 
 # 1. Emulador (si no hay dispositivo ya conectado)
