@@ -12,8 +12,8 @@
  *   firebase deploy --only remoteconfig
  */
 import { readFileSync, writeFileSync } from 'node:fs';
-import { bandOf, parseRemoteCatalog } from '../lib/eclipseCatalog';
-import { generateBand } from './bandWalk';
+import { parseRemoteCatalog } from '../lib/eclipseCatalog';
+import { generateBand, needsBand } from './bandWalk';
 
 const TEMPLATE_URL = new URL('../remoteconfig.template.json', import.meta.url);
 const DRY_RUN = process.argv.includes('--dry-run');
@@ -32,8 +32,8 @@ if (entries.length === 0) throw new Error('eclipse_catalog vacío o inválido en
 let generated = 0;
 for (const entry of entries) {
   if (ONLY && entry.civilDate !== ONLY) continue;
-  if (bandOf(entry)) {
-    console.log(`✓ ${entry.id} ya tiene banda`);
+  if (!needsBand(entry)) {
+    console.log(`✓ ${entry.id}: ${entry.kind === 'partial' ? 'parcial, sin banda' : 'ya tiene banda'}`);
     continue;
   }
   console.log(`Generando banda de ${entry.id}…`);
