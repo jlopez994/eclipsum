@@ -770,7 +770,7 @@ async function main() {
   // --- Dónde ver un eclipse que no se ve desde el puesto ---
   // Los parciales no traen banda ni punto de máximo: sin el barrido, la app se quedaba en
   // «aquí no se ve» sin adónde llevar al usuario (~30 % de los eclipses navegables).
-  const partial = pastEclipses(999).find((e) => e.id === '2000-12-25-partial');
+  const partial = pastEclipses(999, new Date('2026-06-01T00:00:00Z')).find((e) => e.id === '2000-12-25-partial');
   assert.ok(partial, 'histórico: el parcial de 2000-12-25 está en el catálogo');
   assert.equal(visiblePointFor(partial!), null, 'parcial: ni banda ni punto de máximo');
   const vp = await findVisiblePoint(partial!);
