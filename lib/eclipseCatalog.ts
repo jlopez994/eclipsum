@@ -334,10 +334,10 @@ export function upcomingEclipses(count: number, now: Date = new Date()): Eclipse
   return upcomingCache.list.slice(0, count);
 }
 
-/** Tope del histórico navegable (~25 años); subirlo = subir la constante. */
+/** Tope del histórico navegable (~27 años); subirlo = subir la constante. */
 const PAST_HORIZON = 60;
-/** Ritmo medio real: 2–5 eclipses solares al año; sirve para dimensionar la siembra. */
-const ECLIPSES_PER_YEAR = 2.4;
+/** Mínimo por año (hay 2–5): con la media, la siembra se quedaba corta y faltaban eclipses. */
+const ECLIPSES_PER_YEAR = 2;
 const YEAR_MS = 365.25 * DAY_MS;
 let pastCache: { key: string; list: EclipseEntry[] } | null = null;
 
