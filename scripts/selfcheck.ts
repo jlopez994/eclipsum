@@ -468,6 +468,7 @@ async function main() {
     'Histórico: orden descendente estricto (sin duplicados)',
   );
   assert.equal(pastEclipses(0, new Date('2026-06-01T00:00:00Z')).length, 0, 'Histórico: 0 pedidos, 0 calculados');
+  assert.equal(pastEclipses(999, new Date('2026-12-29T00:00:00Z')).length, 60, 'Histórico: llega al tope');
 
   // Eclipses desde un puesto: Zaragoza debe listar el total de 2026 y el parcial de 2025,
   // con día civil GLOBAL (identidad de selección) y en orden cronológico
