@@ -10,7 +10,7 @@
     "@react-native-firebase/crashlytics": "^27.2.0",
     "@react-native-firebase/remote-config": "^27.2.0",
     "astronomy-engine": "^2.1.19",
-    "expo": "~57.0.34",
+    "expo": "~58.1.5",
     "expo-audio": "~57.0.5",
     "expo-build-properties": "~57.0.24",
     "expo-camera": "~57.0.6",
